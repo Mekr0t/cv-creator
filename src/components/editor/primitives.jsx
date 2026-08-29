@@ -37,10 +37,11 @@ export function IconBtn({ onClick, title, children, danger }) {
   );
 }
 
-export function Grip({ onStart }) {
+export function Grip({ onStart, onEnd }) {
   return (
     <div draggable
       onDragStart={(e) => { e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", ""); } catch (_) {} onStart(); }}
+      onDragEnd={() => onEnd && onEnd()}
       title="Drag to reorder"
       className="flex items-center flex-shrink-0"
       style={{ cursor: "grab", color: C.faint, padding: "2px 1px" }}>

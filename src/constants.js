@@ -19,6 +19,10 @@ export const ACCENTS = [
   { id: "brass", color: "#96793d", name: "Brass" },
 ];
 
+export const DEFAULT_DESIGN = {
+  template: "classic", accent: ACCENTS[0].color, font: "inter", showPhoto: true, atsMode: false,
+};
+
 export const FONTS = [
   { id: "inter", name: "Modern", stack: "'Inter','Helvetica Neue',Arial,sans-serif" },
   { id: "serif", name: "Classic", stack: "'Source Serif 4',Georgia,'Times New Roman',serif" },
@@ -46,4 +50,4 @@ export const VAGUE_PHRASES = ["responsible for", "helped with", "worked on", "in
 
 export const STOPWORDS = new Set(("a,an,the,and,or,but,if,then,else,when,at,by,for,with,about,against,between,into,through,during,before,after,to,from,up,down,in,out,on,off,over,under,again,further,once,here,there,all,any,both,each,few,more,most,other,some,such,no,nor,not,only,own,same,so,than,too,very,can,will,just,should,now,we,you,your,our,their,they,them,this,that,these,those,is,are,was,were,be,been,being,have,has,had,do,does,did,of,as,it,its,what,which,who,whom,how,why,where,us,per,across,within,including,etc,able,strong,plus,years,year,experience,work,working,team,teams,role,job,candidate,ideal,looking,join,must,required,requirements,preferred,nice,bonus,skills,knowledge,ability,excellent,good,great,new,help,day,daily,also,well,make,using,use,like,one,two,least,along,related,relevant,company,position,offer,benefits,salary,apply,application,opportunity,responsibilities,qualifications,degree,understanding,environment,tools,solutions,seeking,hire,hiring").split(","));
 
-export const SHORT_TECH = new Set(["c#", "c++", "go", "ai", "ml", "ux", "ui", "qa", "ci", "cd", "aws", "gcp", "sql", "css", "api", "git", "k8s", "php", "ios", "seo", "crm", "erp"]);
+export const SHORT_TECH = new Set(["c#", "c++", "go", "ai", "ml", "ux", "ui", "qa", "ci", "cd", "aws", "gcp", "sql", "css", "api", "git", "js", "k8s", "php", "ios", "seo", "crm", "erp"]);

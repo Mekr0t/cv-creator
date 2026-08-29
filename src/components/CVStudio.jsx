@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import {
   Plus, Trash2, ChevronUp, ChevronDown, Eye, EyeOff, Download,
   User, Palette, FileText, Sparkles, Eraser, Camera, X, Info,
@@ -6,21 +6,59 @@ import {
   ShieldCheck, Wand2, Loader2, Copy, Upload, FileDown, FileJson, FileType, Check
 } from "lucide-react";
 
-import { A4_W, A4_H, STORE_KEY, C, ACCENTS, FONTS, TEMPLATES, ATS_DOT, ATS_TITLES } from "../constants.js";
+import { A4_W, A4_H, STORE_KEY, C, ACCENTS, FONTS, TEMPLATES, ATS_DOT, ATS_TITLES, DEFAULT_DESIGN } from "../constants.js";
 import { uid, hexToRgba, contactBits, effTitle, download } from "../utils/helpers.js";
 import { lintCV } from "../utils/lint.js";
-import { extractKeywords, cvCorpus } from "../utils/keywords.js";
+import { matchJD } from "../utils/keywords.js";
 import { toPlainText, cvToDocHtml, DOC_HEADER } from "../utils/textExport.js";
 import { emptyData, sampleData, newItem } from "../utils/sampleData.js";
+import { normalizeData, normalizeDesign, hasContent } from "../utils/draft.js";
+import { resizePhoto, isQuotaError, MAX_UPLOAD_BYTES } from "../utils/photo.js";
 import CVDocument from "./templates/CVDocument.jsx";
 import { Input, TArea, IconBtn, Grip, Toggle, inputStyle } from "./editor/primitives.jsx";
 import ItemEditor from "./editor/ItemEditor.jsx";
 
 const AI_MODEL = "claude-opus-4-8";
 
+/* The key is inlined into the bundle at build time, so the hosted demo ships
+   without one and the feature is presented as unavailable rather than broken.
+   Everything else on this page runs locally and works either way. */
+const AI_ENABLED = !!import.meta.env.VITE_ANTHROPIC_API_KEY;
+
+function ConfirmDialog({ request, onCancel, onConfirm }) {
+  useEffect(() => {
+    if (!request) return;
+    const onKey = (e) => { if (e.key === "Escape") onCancel(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [request, onCancel]);
+
+  if (!request) return null;
+  return (
+    <div className="fixed inset-0 flex items-center justify-center p-4"
+      style={{ zIndex: 100, background: "rgba(0,0,0,0.55)" }} onClick={onCancel}>
+      <div onClick={(e) => e.stopPropagation()} className="rounded-lg p-5"
+        style={{ background: C.panel2, border: `1px solid ${C.border}`, maxWidth: 420, boxShadow: "0 18px 50px rgba(0,0,0,0.6)" }}>
+        <div style={{ fontFamily: "'Space Grotesk',sans-serif", fontWeight: 600, fontSize: 15, marginBottom: 8 }}>{request.title}</div>
+        <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.6, marginBottom: 16 }}>{request.body}</div>
+        <div className="flex gap-2 justify-end">
+          <button onClick={onCancel} className="px-3 py-1.5 rounded-md text-sm"
+            style={{ background: "transparent", color: C.dim, border: `1px solid ${C.border}`, cursor: "pointer" }}>
+            Cancel
+          </button>
+          <button onClick={onConfirm} autoFocus className="px-3 py-1.5 rounded-md text-sm font-semibold"
+            style={{ background: C.red, color: "#17181c", border: "none", cursor: "pointer" }}>
+            {request.label}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function CVStudio() {
   const [data, setData] = useState(sampleData);
-  const [design, setDesign] = useState({ template: "classic", accent: ACCENTS[0].color, font: "inter", showPhoto: true, atsMode: false });
+  const [design, setDesign] = useState(DEFAULT_DESIGN);
   const [tab, setTab] = useState("content");
   const [open, setOpen] = useState({});
   const [exportOpen, setExportOpen] = useState(false);
@@ -29,7 +67,8 @@ export default function CVStudio() {
   const [match, setMatch] = useState(null);
   const [ai, setAi] = useState({});
   const [ptOpen, setPtOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [save, setSave] = useState({ status: "idle", message: "" });
+  const [confirm, setConfirm] = useState(null);
   const photoRef = useRef(null);
   const jsonRef = useRef(null);
   const drag = useRef(null);
@@ -42,14 +81,32 @@ export default function CVStudio() {
     statusTimer.current = setTimeout(() => setStatus(""), 2500);
   };
 
+  /* ---- destructive actions ----
+     Replacing the draft has no undo and the autosave overwrites the stored copy
+     ~800ms later, so anything that discards work asks first. Nothing to lose on
+     an empty editor, so skip the prompt there. */
+  const closeConfirm = useCallback(() => setConfirm(null), []);
+  const askReplace = (title, body, label, action) => {
+    if (!hasContent(data)) { action(); return; }
+    setConfirm({ title, body, label, action });
+  };
+  const runConfirm = () => {
+    const action = confirm && confirm.action;
+    setConfirm(null);
+    if (action) action();
+  };
+
   /* ---- persistence (localStorage, private to this browser) ---- */
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) {
         const s = JSON.parse(raw);
-        if (s.data && s.data.profile && Array.isArray(s.data.sections)) setData(s.data);
-        if (s.design) setDesign((d) => ({ ...d, ...s.design }));
+        const restored = normalizeData(s && s.data);
+        if (restored) {
+          setData(restored);
+          setDesign(normalizeDesign(s.design));
+        }
       }
     } catch (_) { /* no saved draft yet */ }
     loadedRef.current = true;
@@ -57,11 +114,21 @@ export default function CVStudio() {
 
   useEffect(() => {
     if (!loadedRef.current) return;
+    // Returning the same object when already pending lets React skip a render.
+    setSave((s) => (s.status === "pending" ? s : { status: "pending", message: "" }));
     const t = setTimeout(() => {
       try {
         localStorage.setItem(STORE_KEY, JSON.stringify({ data, design }));
-        setSaved(true);
-      } catch (_) {}
+        setSave({ status: "saved", message: "" });
+      } catch (err) {
+        setSave({
+          status: "error",
+          message: isQuotaError(err)
+            ? "Browser storage is full, so your work is no longer being saved automatically." +
+              (data.profile.photo ? " Removing the photo usually frees enough space." : "")
+            : "Autosave failed, so your work is only held in this tab.",
+        });
+      }
     }, 800);
     return () => clearTimeout(t);
   }, [data, design]);
@@ -98,10 +165,16 @@ export default function CVStudio() {
       : { ...s, items: [...s.items, { id: uid(), name, level: 3 }] });
   });
 
-  /* ---- drag & drop ---- */
+  /* ---- drag & drop ----
+     Item rows sit inside the section card, and the card's onDragOver enables
+     dropping for section drags — so a section dropped over an item area fires
+     the item handler first. Neither handler may clear `drag` until it has
+     confirmed the drop is its own, or the bubbled handler finds nothing left. */
+  const endDrag = () => { drag.current = null; };
   const dropSection = (targetId) => {
-    const d = drag.current; drag.current = null;
+    const d = drag.current;
     if (!d || d.kind !== "section" || d.id === targetId) return;
+    drag.current = null;
     setSections((ss) => {
       const from = ss.findIndex((x) => x.id === d.id), to = ss.findIndex((x) => x.id === targetId);
       if (from < 0 || to < 0) return ss;
@@ -109,9 +182,11 @@ export default function CVStudio() {
       return arr;
     });
   };
-  const dropItem = (sid, targetId) => {
-    const d = drag.current; drag.current = null;
+  const dropItem = (e, sid, targetId) => {
+    const d = drag.current;
     if (!d || d.kind !== "item" || d.sid !== sid || d.id === targetId) return;
+    drag.current = null;
+    e.stopPropagation();
     setSections((ss) => ss.map((s) => {
       if (s.id !== sid) return s;
       const from = s.items.findIndex((i) => i.id === d.id), to = s.items.findIndex((i) => i.id === targetId);
@@ -124,11 +199,13 @@ export default function CVStudio() {
   /* ---- photo ---- */
   const onPhoto = (e) => {
     const f = e.target.files && e.target.files[0];
-    if (!f) return;
-    const r = new FileReader();
-    r.onload = () => setProfile({ photo: r.result });
-    r.readAsDataURL(f);
     e.target.value = "";
+    if (!f) return;
+    if (!f.type.startsWith("image/")) { flash("That file is not an image"); return; }
+    if (f.size > MAX_UPLOAD_BYTES) { flash("That image is too large to process"); return; }
+    resizePhoto(f)
+      .then((photo) => { setProfile({ photo }); flash("Photo added"); })
+      .catch(() => flash("That image could not be read"));
   };
 
   /* ---- exports ---- */
@@ -156,11 +233,14 @@ export default function CVStudio() {
     r.onload = () => {
       try {
         const s = JSON.parse(r.result);
-        if (s.data && s.data.profile && Array.isArray(s.data.sections)) {
-          setData(s.data);
-          if (s.design) setDesign((d) => ({ ...d, ...s.design }));
-          flash("Draft imported");
-        } else flash("Invalid draft file");
+        const imported = normalizeData(s && s.data);
+        if (!imported) { flash("Invalid draft file"); return; }
+        askReplace(
+          "Import this draft?",
+          "The imported draft replaces everything currently in the editor.",
+          "Import",
+          () => { setData(imported); setDesign(normalizeDesign(s.design)); flash("Draft imported"); },
+        );
       } catch (_) { flash("Invalid draft file"); }
     };
     r.readAsText(f);
@@ -173,18 +253,11 @@ export default function CVStudio() {
   };
 
   /* ---- JD tailoring ---- */
-  const analyzeJD = () => {
-    const kws = extractKeywords(jd);
-    const corpus = cvCorpus(data);
-    setMatch({ matched: kws.filter((k) => corpus.includes(k)), missing: kws.filter((k) => !corpus.includes(k)) });
-  };
+  const analyzeJD = () => setMatch(matchJD(jd, data));
   const runAI = async () => {
+    if (!AI_ENABLED) return;
     setAi({ loading: true });
     const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      setAi({ error: "No API key configured — set VITE_ANTHROPIC_API_KEY in .env and restart the dev server." });
-      return;
-    }
     try {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
@@ -286,6 +359,22 @@ export default function CVStudio() {
       <div className="print-only"><CVDocument data={data} design={design} /></div>
 
       <div className="no-print">
+        <ConfirmDialog request={confirm} onCancel={closeConfirm} onConfirm={runConfirm} />
+
+        {save.status === "error" && (
+          <div className="fixed flex items-start gap-2.5 px-4 py-3 rounded-lg"
+            style={{ zIndex: 90, left: 16, bottom: 16, maxWidth: 470, background: C.panel2, border: `1px solid ${hexToRgba(C.red, 0.5)}`, boxShadow: "0 10px 30px rgba(0,0,0,0.5)" }}>
+            <AlertTriangle size={15} color={C.red} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span style={{ fontSize: 11.5, color: C.text, lineHeight: 1.55 }}>
+              {save.message} Export a JSON draft to keep it.
+            </span>
+            <button onClick={exportJSON} className="px-2.5 py-1 rounded-md text-xs font-semibold flex-shrink-0"
+              style={{ background: C.brass, color: "#17181c", border: "none", cursor: "pointer" }}>
+              Export draft
+            </button>
+          </div>
+        )}
+
         {/* ---- top bar ---- */}
         <div className="flex items-center justify-between px-4 py-3 flex-wrap gap-2" style={{ borderBottom: `1px solid ${C.border}`, background: C.panel }}>
           <div className="flex items-center gap-3">
@@ -294,17 +383,28 @@ export default function CVStudio() {
             </div>
             <div className="hidden sm:block" style={{ fontSize: 11, color: C.faint }}>
               {design.atsMode ? "ATS mode" : tpl?.name} · {pages} page{pages > 1 ? "s" : ""}
-              {saved && <span> · <Check size={10} className="inline" style={{ color: C.green }} /> saved</span>}
+              {save.status === "saved" && <span> · <Check size={10} className="inline" style={{ color: C.green }} /> saved</span>}
+              {save.status === "error" && <span style={{ color: C.red }}> · not saved</span>}
             </div>
           </div>
           <div className="flex items-center gap-2">
             {status && <span style={{ fontSize: 11, color: C.brass }}>{status}</span>}
-            <button onClick={() => { setData(sampleData()); flash("Sample loaded"); }} title="Load sample content"
+            <button onClick={() => askReplace(
+              "Load sample content?",
+              "This replaces everything in the editor with the example CV. Your current draft cannot be recovered afterwards — export it as JSON first if you want to keep it.",
+              "Load sample",
+              () => { setData(sampleData()); setMatch(null); setAi({}); flash("Sample loaded"); },
+            )} title="Load sample content"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm"
               style={{ background: "transparent", color: C.dim, border: `1px solid ${C.border}`, cursor: "pointer" }}>
               <Sparkles size={14} /><span className="hidden sm:inline">Sample</span>
             </button>
-            <button onClick={() => { setData(emptyData()); flash("Cleared"); }} title="Clear everything"
+            <button onClick={() => askReplace(
+              "Clear the whole CV?",
+              "Every section, entry and personal detail is deleted. This cannot be undone — export a JSON draft first if you might want it back.",
+              "Clear everything",
+              () => { setData(emptyData()); setMatch(null); setAi({}); flash("Cleared"); },
+            )} title="Clear everything"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm"
               style={{ background: "transparent", color: C.dim, border: `1px solid ${C.border}`, cursor: "pointer" }}>
               <Eraser size={14} /><span className="hidden sm:inline">Clear</span>
@@ -402,7 +502,7 @@ export default function CVStudio() {
                     onDrop={() => dropSection(s.id)}
                     style={{ background: C.panel, border: `1px solid ${C.borderSoft}`, opacity: s.visible ? 1 : 0.55 }}>
                     <div className="flex items-center gap-1 px-3 py-2.5" style={{ borderBottom: open[s.id] === false ? "none" : `1px solid ${C.borderSoft}` }}>
-                      <Grip onStart={() => { drag.current = { kind: "section", id: s.id }; }} />
+                      <Grip onStart={() => { drag.current = { kind: "section", id: s.id }; }} onEnd={endDrag} />
                       <button onClick={() => setOpen((o) => ({ ...o, [s.id]: o[s.id] === false ? true : false }))}
                         style={{ background: "none", border: "none", color: C.dim, cursor: "pointer", padding: 2 }}>
                         {open[s.id] === false ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
@@ -424,12 +524,13 @@ export default function CVStudio() {
                         {s.items.map((it) => (
                           <div key={it.id}
                             onDragOver={(e) => { const d = drag.current; if (d && d.kind === "item" && d.sid === s.id) e.preventDefault(); }}
-                            onDrop={() => dropItem(s.id, it.id)}>
+                            onDrop={(e) => dropItem(e, s.id, it.id)}>
                             <ItemEditor type={s.type} item={it}
                               patch={(p) => patchItem(s.id, it.id, p)}
                               remove={() => removeItem(s.id, it.id)}
                               move={(dir) => moveItem(s.id, it.id, dir)}
-                              onGrip={() => { drag.current = { kind: "item", sid: s.id, id: it.id }; }} />
+                              onGrip={() => { drag.current = { kind: "item", sid: s.id, id: it.id }; }}
+                              onGripEnd={endDrag} />
                           </div>
                         ))}
                         <button onClick={() => addItem(s.id, s.type)}
@@ -617,7 +718,8 @@ export default function CVStudio() {
                   <Wand2 size={15} color={C.brass} /> Tailor to a job posting
                 </div>
                 <div style={{ fontSize: 11, color: C.faint, marginBottom: 8, lineHeight: 1.5 }}>
-                  Paste the job description. Keyword match runs locally; AI suggestions rewrite your weakest bullets for this specific role.
+                  Paste the job description. Keyword match runs locally in your browser
+                  {AI_ENABLED ? "; AI suggestions rewrite your weakest bullets for this specific role." : "."}
                 </div>
                 <textarea style={{ ...inputStyle, resize: "vertical" }} rows={6} value={jd}
                   placeholder="Paste the full job description here…" onChange={(e) => setJd(e.target.value)} />
@@ -627,12 +729,26 @@ export default function CVStudio() {
                     style={{ background: C.panel2, color: jd.trim() ? C.text : C.faint, border: `1px solid ${C.border}`, cursor: jd.trim() ? "pointer" : "default" }}>
                     Keyword match
                   </button>
-                  <button onClick={runAI} disabled={!jd.trim() || ai.loading}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium"
-                    style={{ background: hexToRgba(C.brass, 0.15), color: jd.trim() ? C.brass : C.faint, border: `1px solid ${C.brassDim}`, cursor: jd.trim() && !ai.loading ? "pointer" : "default" }}>
-                    {ai.loading ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />} AI suggestions
-                  </button>
+                  {AI_ENABLED && (
+                    <button onClick={runAI} disabled={!jd.trim() || ai.loading}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium"
+                      style={{ background: hexToRgba(C.brass, 0.15), color: jd.trim() ? C.brass : C.faint, border: `1px solid ${C.brassDim}`, cursor: jd.trim() && !ai.loading ? "pointer" : "default" }}>
+                      {ai.loading ? <Loader2 size={14} className="animate-spin" /> : <Wand2 size={14} />} AI suggestions
+                    </button>
+                  )}
                 </div>
+
+                {!AI_ENABLED && (
+                  <div className="rounded-lg px-3 py-2.5 mb-3 flex gap-2" style={{ background: C.panel, border: `1px solid ${C.borderSoft}` }}>
+                    <Wand2 size={14} color={C.faint} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span style={{ fontSize: 11, color: C.faint, lineHeight: 1.55 }}>
+                      <span style={{ color: C.dim }}>AI bullet rewriting is off in this demo.</span> It calls the
+                      Anthropic API with a key that anyone visiting a public build could read, so the hosted
+                      version ships without one. Clone the repo and add your own key to try it — the keyword
+                      match above, and everything else on this page, runs locally and needs no key.
+                    </span>
+                  </div>
+                )}
 
                 {match && (
                   <div className="rounded-lg p-3 mb-3" style={{ background: C.panel, border: `1px solid ${C.borderSoft}` }}>

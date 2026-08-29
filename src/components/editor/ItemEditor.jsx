@@ -2,12 +2,12 @@ import { ChevronUp, ChevronDown, Trash2 } from "lucide-react";
 import { C, SKILL_LEVELS } from "../../constants.js";
 import { Input, TArea, IconBtn, Grip, inputStyle } from "./primitives.jsx";
 
-export default function ItemEditor({ type, item, patch, remove, move, onGrip }) {
+export default function ItemEditor({ type, item, patch, remove, move, onGrip, onGripEnd }) {
   const frame = (children) => (
     <div className="rounded-lg p-3 mb-2" style={{ background: C.panel, border: `1px solid ${C.borderSoft}` }}>
       <div className="grid grid-cols-2 gap-2">{children}</div>
       <div className="flex items-center gap-1 mt-2">
-        <Grip onStart={onGrip} />
+        <Grip onStart={onGrip} onEnd={onGripEnd} />
         <div className="flex-1" />
         <IconBtn title="Move up" onClick={() => move(-1)}><ChevronUp size={15} /></IconBtn>
         <IconBtn title="Move down" onClick={() => move(1)}><ChevronDown size={15} /></IconBtn>
@@ -41,7 +41,7 @@ export default function ItemEditor({ type, item, patch, remove, move, onGrip }) 
 
   if (type === "skills") return (
     <div className="flex items-center gap-2 mb-2">
-      <Grip onStart={onGrip} />
+      <Grip onStart={onGrip} onEnd={onGripEnd} />
       <input style={{ ...inputStyle, flex: 1 }} value={item.name || ""} placeholder="Skill (e.g. React)" onChange={(e) => patch({ name: e.target.value })} />
       <select style={{ ...inputStyle, width: 128 }} value={item.level || 3} onChange={(e) => patch({ level: Number(e.target.value) })}>
         {SKILL_LEVELS.map((l, i) => <option key={i} value={i + 1}>{l}</option>)}
@@ -52,7 +52,7 @@ export default function ItemEditor({ type, item, patch, remove, move, onGrip }) 
 
   if (type === "languages") return (
     <div className="flex items-center gap-2 mb-2">
-      <Grip onStart={onGrip} />
+      <Grip onStart={onGrip} onEnd={onGripEnd} />
       <input style={{ ...inputStyle, flex: 1 }} value={item.name || ""} placeholder="Language" onChange={(e) => patch({ name: e.target.value })} />
       <input style={{ ...inputStyle, width: 128 }} value={item.level || ""} placeholder="C1 / Native" onChange={(e) => patch({ level: e.target.value })} />
       <IconBtn danger title="Delete" onClick={remove}><Trash2 size={14} /></IconBtn>
