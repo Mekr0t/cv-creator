@@ -2,7 +2,7 @@
 
 A CV/resume builder with ATS-safe templates, content linting, job-description keyword matching, and multi-format export (PDF via print, Word, plain text, JSON draft).
 
-**[Live demo](https://cv-creator.vercel.app)** — loads with sample content so you can try it immediately.
+**[Live demo](https://cv-creator-liard.vercel.app/)** — loads with sample content so you can try it immediately.
 
 ## Getting started
 
