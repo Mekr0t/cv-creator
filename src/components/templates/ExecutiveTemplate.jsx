@@ -1,3 +1,4 @@
+import { HEADING_TRACKING } from "../../constants.js";
 import { contactBits, hexToRgba } from "../../utils/helpers.js";
 import SectionBody from "./SectionBody.jsx";
 
@@ -14,7 +15,7 @@ export default function ExecutiveTemplate({ data, design, font }) {
   };
   const H = ({ children }) => (
     <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "20px 0 10px" }}>
-      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.8, textTransform: "uppercase", color: acc }}>{children}</span>
+      <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: HEADING_TRACKING, textTransform: "uppercase", color: acc }}>{children}</span>
       <span style={{ flex: 1, height: 1, background: hexToRgba(acc, 0.3) }} />
     </div>
   );

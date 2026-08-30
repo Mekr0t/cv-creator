@@ -1,4 +1,4 @@
-import { A4_H } from "../../constants.js";
+import { A4_H, HEADING_TRACKING } from "../../constants.js";
 import { contactBits, initials } from "../../utils/helpers.js";
 import SectionBody from "./SectionBody.jsx";
 
@@ -15,10 +15,10 @@ export default function SidebarTemplate({ data, design, font }) {
     body: { fontSize: 11, color: "#2c2c2c", lineHeight: 1.5 },
   };
   const HMain = ({ children }) => (
-    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.8, textTransform: "uppercase", color: "#1a1a1a", borderBottom: `2px solid ${acc}`, paddingBottom: 4, margin: "20px 0 10px" }}>{children}</div>
+    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: HEADING_TRACKING, textTransform: "uppercase", color: "#1a1a1a", borderBottom: `2px solid ${acc}`, paddingBottom: 4, margin: "20px 0 10px" }}>{children}</div>
   );
   const HSide = ({ children }) => (
-    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", margin: "22px 0 10px" }}>{children}</div>
+    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: HEADING_TRACKING, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", margin: "22px 0 10px" }}>{children}</div>
   );
   return (
     <div style={{ fontFamily: font, display: "flex", minHeight: A4_H, color: "#1a1a1a" }}>

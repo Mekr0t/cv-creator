@@ -1,3 +1,4 @@
+import { HEADING_TRACKING } from "../../constants.js";
 import { contactBits } from "../../utils/helpers.js";
 import SectionBody from "./SectionBody.jsx";
 
@@ -13,7 +14,7 @@ export default function MinimalTemplate({ data, design, font }) {
     chip: { fontSize: 10.5, padding: "3px 10px", borderRadius: 99, color: "#444", border: "1px solid #d8d8d8" },
   };
   const H = ({ children }) => (
-    <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: 2.5, textTransform: "uppercase", color: "#9a9a9a", margin: "24px 0 10px" }}>{children}</div>
+    <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: HEADING_TRACKING, textTransform: "uppercase", color: "#9a9a9a", margin: "24px 0 10px" }}>{children}</div>
   );
   return (
     <div style={{ padding: "52px 56px", fontFamily: font, color: "#161616" }}>

@@ -1,0 +1,49 @@
+/* Self-hosted STATIC font faces.
+ *
+ * These were previously pulled from Google Fonts via an @import. Google now
+ * serves Inter, Space Grotesk and Source Serif 4 as VARIABLE fonts: every
+ * @font-face block for a family points at the same file and only declares a
+ * different font-weight. Browsers render that correctly on screen, but when
+ * printing to PDF they cannot embed a non-default instance of a variable font,
+ * so every weight above the 400 default is drawn as vector outlines instead of
+ * text. The result is a CV that looks perfect and whose name, section headings
+ * and job titles are invisible to any ATS that reads the text layer.
+ *
+ * Fontsource ships genuine per-weight static files (verified: distinct bytes
+ * per weight), which embed as real fonts. Keep these static — do NOT switch to
+ * @fontsource-variable/*, and do not reintroduce the Google Fonts import.
+ *
+ * latin-ext is required for Slovak/Czech diacritics (š, č, ž, ť, ď, ľ, ň, ŕ).
+ */
+
+/* Inter — "Modern" template + all app UI */
+@import "@fontsource/inter/latin-300.css";
+@import "@fontsource/inter/latin-ext-300.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-ext-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-ext-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-ext-700.css";
+@import "@fontsource/inter/latin-800.css";
+@import "@fontsource/inter/latin-ext-800.css";
+
+/* Space Grotesk — "Distinct" template + UI headings */
+@import "@fontsource/space-grotesk/latin-400.css";
+@import "@fontsource/space-grotesk/latin-ext-400.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-ext-500.css";
+@import "@fontsource/space-grotesk/latin-600.css";
+@import "@fontsource/space-grotesk/latin-ext-600.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/space-grotesk/latin-ext-700.css";
+
+/* Source Serif 4 — "Classic" template */
+@import "@fontsource/source-serif-4/latin-400.css";
+@import "@fontsource/source-serif-4/latin-ext-400.css";
+@import "@fontsource/source-serif-4/latin-600.css";
+@import "@fontsource/source-serif-4/latin-ext-600.css";
+@import "@fontsource/source-serif-4/latin-700.css";
+@import "@fontsource/source-serif-4/latin-ext-700.css";

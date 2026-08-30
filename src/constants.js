@@ -42,6 +42,13 @@ export const ATS_TITLES = {
   languages: "Languages", certifications: "Certifications",
 };
 
+/* PDF text extractors insert a space between glyphs once letter-spacing grows
+   large relative to the font size. Measured with pdfminer against Chromium
+   print output at these heading sizes: <=1px extracts as words, >=1.25px
+   shatters "PROFILE" into "P R O F I L E" — which stops an ATS matching the
+   section headings it uses to segment a CV. Do not raise this for looks. */
+export const HEADING_TRACKING = 1;
+
 export const SKILL_LEVELS = ["Basic", "Intermediate", "Good", "Advanced", "Expert"];
 
 export const ACTION_VERBS = new Set(("achieved,administered,analyzed,architected,automated,built,collaborated,conceived,configured,coordinated,created,cut,debugged,decreased,delivered,deployed,designed,developed,directed,drove,eliminated,engineered,established,evaluated,expanded,fixed,founded,generated,grew,implemented,improved,increased,initiated,integrated,introduced,launched,led,maintained,managed,mentored,migrated,modernized,negotiated,optimized,orchestrated,organized,overhauled,owned,partnered,performed,pioneered,planned,presented,produced,programmed,published,raised,rebuilt,redesigned,reduced,refactored,released,resolved,restructured,reviewed,scaled,secured,shipped,simplified,solved,spearheaded,standardized,streamlined,supervised,supported,taught,tested,trained,transformed,upgraded,won,wrote").split(","));

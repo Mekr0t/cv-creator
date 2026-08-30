@@ -1,3 +1,4 @@
+import { HEADING_TRACKING } from "../../constants.js";
 import { contactBits } from "../../utils/helpers.js";
 import SectionBody from "./SectionBody.jsx";
 
@@ -12,7 +13,7 @@ export default function ClassicTemplate({ data, design, font }) {
     skillsMode: "inline",
   };
   const H = ({ children }) => (
-    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: acc, borderBottom: `1.5px solid ${acc}`, paddingBottom: 4, margin: "18px 0 10px" }}>{children}</div>
+    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: HEADING_TRACKING, textTransform: "uppercase", color: acc, borderBottom: `1.5px solid ${acc}`, paddingBottom: 4, margin: "18px 0 10px" }}>{children}</div>
   );
   return (
     <div style={{ padding: "44px 52px", fontFamily: font, color: "#1a1a1a" }}>

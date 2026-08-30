@@ -210,6 +210,14 @@ export default function CVStudio() {
 
   /* ---- exports ---- */
   const fileBase = () => ((data.profile.name || "cv").trim().replace(/\s+/g, "-").toLowerCase() || "cv");
+  // Printing before the faces are ready makes the browser fall back and
+  // synthesize the heavier weights, which it then draws as outlines instead of
+  // text — the CV looks right and its headings vanish from the text layer.
+  const exportPDF = async () => {
+    setExportOpen(false);
+    try { await document.fonts.ready; } catch (_) { /* older browsers: print anyway */ }
+    window.print();
+  };
   const exportDoc = () => {
     setExportOpen(false);
     const html = DOC_HEADER + cvToDocHtml(data, design.atsMode) + "</body></html>";
@@ -343,7 +351,6 @@ export default function CVStudio() {
   return (
     <div style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "'Inter','Segoe UI',sans-serif" }}>
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap');
         ::placeholder { color: ${C.faint}; }
         select option { background: ${C.panel2}; }
         .print-only { display: none; }
@@ -419,14 +426,16 @@ export default function CVStudio() {
                 <>
                   <div className="fixed inset-0" style={{ zIndex: 40 }} onClick={() => setExportOpen(false)} />
                   <div className="absolute right-0 mt-1 rounded-lg py-1" style={{ zIndex: 50, background: C.panel2, border: `1px solid ${C.border}`, width: 250, boxShadow: "0 10px 34px rgba(0,0,0,0.55)" }}>
-                    <MenuItem icon={FileText} label="PDF" hint="via print dialog" onClick={() => { setExportOpen(false); window.print(); }} />
+                    <MenuItem icon={FileText} label="PDF" hint="via print dialog" onClick={exportPDF} />
                     <MenuItem icon={FileType} label="Word (.doc)" hint="safest for strict ATS" onClick={exportDoc} />
                     <MenuItem icon={FileDown} label="Plain text (.txt)" hint="parse check" onClick={exportTxt} />
                     <div style={{ height: 1, background: C.borderSoft, margin: "4px 0" }} />
                     <MenuItem icon={FileJson} label="Save draft (.json)" onClick={exportJSON} />
                     <MenuItem icon={Upload} label="Import draft (.json)" onClick={() => jsonRef.current && jsonRef.current.click()} />
                     <div style={{ fontSize: 10, color: C.faint, padding: "6px 12px 4px", lineHeight: 1.5 }}>
-                      PDF suits most systems; some older ATS parse Word more reliably — check what the posting asks for.
+                      In the print dialog choose <span style={{ color: C.dim }}>Save as PDF</span>. Do not pick
+                      “Microsoft Print to PDF” or a physical printer driver — those rasterise the page into an
+                      image, leaving an ATS with no text to read at all.
                     </div>
                   </div>
                 </>
