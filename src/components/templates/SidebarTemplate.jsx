@@ -21,7 +21,7 @@ export default function SidebarTemplate({ data, design, font }) {
     <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: HEADING_TRACKING, textTransform: "uppercase", color: "rgba(255,255,255,0.65)", margin: "22px 0 10px" }}>{children}</div>
   );
   return (
-    <div style={{ fontFamily: font, display: "flex", minHeight: A4_H, color: "#1a1a1a" }}>
+    <div className="cv-sheet" style={{ fontFamily: font, display: "flex", minHeight: A4_H, color: "#1a1a1a" }}>
       <div style={{ width: "33%", background: acc, color: "#fff", padding: "36px 26px", boxSizing: "border-box" }}>
         <div style={{ textAlign: "center" }}>
           {design.showPhoto && (

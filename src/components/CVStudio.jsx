@@ -349,7 +349,7 @@ export default function CVStudio() {
   };
 
   return (
-    <div style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "'Inter','Segoe UI',sans-serif" }}>
+    <div className="app-root" style={{ background: C.bg, minHeight: "100vh", color: C.text, fontFamily: "'Inter','Segoe UI',sans-serif" }}>
       <style>{`
         ::placeholder { color: ${C.faint}; }
         select option { background: ${C.panel2}; }
@@ -359,6 +359,15 @@ export default function CVStudio() {
           html, body { background: #fff !important; margin: 0 !important; }
           .no-print { display: none !important; }
           .print-only { display: block !important; }
+          /* The preview sheet is a fixed 794x1123px so it looks like A4 on
+             screen, but A4 at 96dpi is 793.3x1122.6px. Those numbers overflow
+             the printable box by a fraction of a pixel, and that sliver is
+             emitted as a blank trailing page. On paper the @page box already
+             defines the geometry, so drop the fixed size and let content flow:
+             a one-page CV yields one page, a genuinely long one paginates
+             normally. */
+          .cv-sheet { width: auto !important; min-height: 0 !important; }
+          .app-root { min-height: 0 !important; }
         }
       `}</style>
 

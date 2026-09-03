@@ -13,7 +13,7 @@ export default function CVDocument({ data, design }) {
   const font = FONTS.find((f) => f.id === d.font)?.stack || FONTS[0].stack;
   const props = { data: dt, design: d, font };
   return (
-    <div style={{ width: A4_W, minHeight: A4_H, background: "#ffffff", boxSizing: "border-box", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}>
+    <div className="cv-sheet" style={{ width: A4_W, minHeight: A4_H, background: "#ffffff", boxSizing: "border-box", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" }}>
       {d.template === "executive" ? <ExecutiveTemplate {...props} />
         : d.template === "sidebar" ? <SidebarTemplate {...props} />
         : d.template === "minimal" ? <MinimalTemplate {...props} />
