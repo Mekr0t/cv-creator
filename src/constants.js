@@ -42,12 +42,15 @@ export const ATS_TITLES = {
   languages: "Languages", certifications: "Certifications",
 };
 
-/* PDF text extractors insert a space between glyphs once letter-spacing grows
-   large relative to the font size. Measured with pdfminer against Chromium
-   print output at these heading sizes: <=1px extracts as words, >=1.25px
-   shatters "PROFILE" into "P R O F I L E" — which stops an ATS matching the
-   section headings it uses to segment a CV. Do not raise this for looks. */
-export const HEADING_TRACKING = 1;
+/* Section headings carry NO letter-spacing.
+   PDF text extractors insert a space between glyphs once tracking grows large
+   relative to the font size, so "PROJECTS" comes out of the text layer as
+   "P R OJ E C TS" and an ATS can no longer match the heading it uses to
+   segment the CV. Measured against Chromium output, <=1px still extracted
+   intact at these sizes — but the threshold shifts with font, size and
+   renderer (Firefox differs), so headings sit at zero rather than near a
+   cliff edge. Do not raise this for looks. */
+export const HEADING_TRACKING = 0;
 
 export const SKILL_LEVELS = ["Basic", "Intermediate", "Good", "Advanced", "Expert"];
 
